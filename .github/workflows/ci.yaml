@@ -13,6 +13,8 @@ on:
     branches: [main]
     paths-ignore: ['**.md']
   pull_request:
+  # started by dependabot-notices.yml after it pushes to a Dependabot PR
+  workflow_dispatch:
   workflow_call:
     inputs:
       build:
@@ -167,7 +169,7 @@ jobs:
 
   # every PR builds the 5 targets too, so a Windows break shows before a release
   build:
-    if: github.event_name == 'pull_request' || inputs.build
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || inputs.build
     needs: [lint, test]
     strategy:
       fail-fast: false
