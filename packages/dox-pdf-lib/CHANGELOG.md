@@ -1,3 +1,7 @@
+## Unreleased
+
+- Fix: a damaged file could lose objects at save, so the saved file did not load again. lopdf does not write an object whose `/Type` is `XRef`, `ObjStm` or `Linearized` (or that has a `/Linearized` key). The load now puts the right type back on the catalog, the page tree nodes and the pages, and removes a wrong `XRef` or `ObjStm` type from any other plain dictionary (eg. a form field). Found by the `load` fuzz target.
+
 ## 0.0.4
 
 - The ready-built Linux libraries do not need `libgcc_s.so.1`. They need only glibc 2.34 or newer, as before. A `FROM scratch` Docker image with the Dart `/runtime/` files does not need a copy of `libgcc_s.so.1` for this package. The release build now links the Linux libraries with `cargo zigbuild`, and CI does a check of each library.
