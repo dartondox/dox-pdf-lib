@@ -450,13 +450,6 @@ pub fn load(bytes: &[u8], flags: i32, now: &[u8]) -> Result<Doc> {
 ///   (both are always streams). A genuine `Linearized` dictionary stays.
 fn fix_writer_types(pdf: &mut Document, entries: &[PageEntry]) {
     let skipped = |o: &Object| matches!(o.type_name(), Ok(b"XRef" | b"ObjStm" | b"Linearized"));
-    for o in pdf.objects.values_mut() {
-        if let Object::Dictionary(d) = o
-            && matches!(d.get_type(), Ok(b"XRef" | b"ObjStm"))
-        {
-            d.remove(b"Type");
-        }
-    }
     let mut fix: Vec<(ObjectId, &[u8])> = Vec::new();
     if let Ok(Object::Reference(id)) = pdf.trailer.get(b"Root") {
         fix.push((*id, b"Catalog"));
@@ -475,6 +468,15 @@ fn fix_writer_types(pdf: &mut Document, entries: &[PageEntry]) {
         {
             d.remove(b"Linearized");
             d.set("Type", Object::Name(name.to_vec()));
+        }
+    }
+    // other objects: XRef and ObjStm are always streams, so a plain
+    // dictionary with that type is damaged. Without the type the writer keeps it.
+    for o in pdf.objects.values_mut() {
+        if let Object::Dictionary(d) = o
+            && matches!(d.get_type(), Ok(b"XRef" | b"ObjStm"))
+        {
+            d.remove(b"Type");
         }
     }
 }
@@ -893,6 +895,11 @@ mod tests {
     fn saved_form_file_loads_again() {
         let bytes = include_bytes!("../fuzz/corpus/load/seed-xref-type-on-page.pdf");
         let mut doc = load(bytes, LOAD_IGNORE_ENCRYPTION, b"D:20260101000000Z").unwrap();
+        // object 4 is a page typed /XRef: the load gives it /Page back
+        assert!(matches!(
+            doc.pdf.objects.get(&(4, 0)).map(|o| o.type_name()),
+            Some(Ok(b"Page"))
+        ));
         crate::form::fuzz_fill(&mut doc);
         let pages = page_entries(&doc.pdf).unwrap();
         let reqs: Vec<crate::embed::Request> = pages
