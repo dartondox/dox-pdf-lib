@@ -11,6 +11,8 @@ on:
     paths: ['packages/dox-pdf-lib/native/**', '.github/workflows/fuzz.yml']
   pull_request:
     paths: ['packages/dox-pdf-lib/native/**', '.github/workflows/fuzz.yml']
+  # started by dependabot-notices.yml after it pushes to a Dependabot PR
+  workflow_dispatch:
 
 permissions:
   contents: read

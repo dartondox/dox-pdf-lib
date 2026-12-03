@@ -1,0 +1,103 @@
+name: Dependabot notices
+
+# A Dependabot bump of native/Cargo.lock fails the notices check in CI,
+# because Dependabot does not run tool/third_party_notices.dart. This job
+# runs it on the Dependabot PR, pushes THIRD_PARTY_NOTICES to the PR branch,
+# and then starts CI, Fuzz and CodeQL on the new commit.
+#
+# pull_request_target gets a write token, so this job runs no code of the PR:
+# - it stops when the PR changes other files than native/Cargo.toml and
+#   native/Cargo.lock,
+# - the tool comes from main and runs as a plain script, outside the package,
+#   so no build hook runs,
+# - `cargo metadata` downloads the crates but does not build them, and cargo
+#   uses the stable toolchain without a rustc wrapper.
+# A push with GITHUB_TOKEN does not start other workflows, so the job starts
+# them itself (workflow_dispatch).
+#
+# After this push, Dependabot no longer rebases the PR. When the PR gets out
+# of date or has a conflict, comment `@dependabot recreate`: the new PR runs
+# this job again.
+
+on:
+  pull_request_target:
+    branches: [main]
+    paths: ['packages/dox-pdf-lib/native/Cargo.lock']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dependabot-notices-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  notices:
+    if: >-
+      github.event.pull_request.user.login == 'dependabot[bot]' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: write
+      pull-requests: read
+    env:
+      BRANCH: ${{ github.event.pull_request.head.ref }}
+      PR: ${{ github.event.pull_request.number }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Check the changed files
+        id: files
+        run: |
+          other=$(gh pr diff "$PR" --repo "$GITHUB_REPOSITORY" --name-only \
+            | grep -vxE 'packages/dox-pdf-lib/native/Cargo\.(toml|lock)' || true)
+          if [ -n "$other" ]; then
+            echo "::warning::the PR changes other files, no notices update: $other"
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.files.outputs.ok == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          path: base
+          persist-credentials: false
+      - if: steps.files.outputs.ok == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: pr
+          persist-credentials: false
+      - if: steps.files.outputs.ok == 'true'
+        uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+        with:
+          toolchain: stable
+      - if: steps.files.outputs.ok == 'true'
+        uses: dart-lang/setup-dart@2286a0c042b44434fe26d292bbce8d34f7ec662b # v1.8.2
+        with:
+          sdk: stable
+      - name: Write THIRD_PARTY_NOTICES
+        if: steps.files.outputs.ok == 'true'
+        working-directory: pr/packages/dox-pdf-lib
+        env:
+          RUSTUP_TOOLCHAIN: stable
+          RUSTC_WRAPPER: ''
+        run: |
+          cp ../../../base/packages/dox-pdf-lib/tool/third_party_notices.dart "$RUNNER_TEMP/"
+          dart "$RUNNER_TEMP/third_party_notices.dart"
+      - name: Push and start the checks
+        if: steps.files.outputs.ok == 'true'
+        working-directory: pr
+        run: |
+          if git diff --quiet; then echo "THIRD_PARTY_NOTICES is up to date"; exit 0; fi
+          git add packages/dox-pdf-lib/THIRD_PARTY_NOTICES
+          git -c user.name='github-actions[bot]' \
+            -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -m 'Regenerate THIRD_PARTY_NOTICES'
+          git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:refs/heads/${BRANCH}"
+          # a branch made before workflow_dispatch was added can not start them
+          for w in ci.yaml fuzz.yml codeql.yml; do
+            gh workflow run "$w" --repo "$GITHUB_REPOSITORY" --ref "$BRANCH" \
+              || echo "::warning::could not start $w, comment '@dependabot recreate' on the PR"
+          done
