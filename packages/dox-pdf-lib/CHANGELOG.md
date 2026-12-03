@@ -1,6 +1,6 @@
 ## Unreleased
 
-- Fix: a damaged file whose page or page tree node had the type `XRef`, `ObjStm` or `Linearized` lost that page at save, and the saved file did not load again. The load now puts the right type (`Page` or `Pages`) back. Found by the `load` fuzz target.
+- Fix: a damaged file could lose objects at save, so the saved file did not load again. lopdf does not write an object whose `/Type` is `XRef`, `ObjStm` or `Linearized` (or that has a `/Linearized` key). The load now puts the right type back on the catalog, the page tree nodes and the pages, and removes a wrong `XRef` or `ObjStm` type from any other plain dictionary (eg. a form field). Found by the `load` fuzz target.
 
 ## 0.0.4
 

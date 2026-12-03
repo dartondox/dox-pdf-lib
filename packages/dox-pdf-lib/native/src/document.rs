@@ -440,21 +440,40 @@ pub fn load(bytes: &[u8], flags: i32, now: &[u8]) -> Result<Doc> {
     })
 }
 
-/// lopdf's writer leaves out every object whose `/Type` is `XRef`, `ObjStm`
-/// or `Linearized`, because it writes those itself. A damaged file can give
-/// such a type to a page or a page tree node (eg. lopdf merged an xref
-/// stream into it), and the save would then lose the page. A page tree node
-/// can only be a `Pages` or a `Page`, so this puts the right type back.
+/// lopdf's writer leaves out every object that `type_name()` says is `XRef`,
+/// `ObjStm` or `Linearized` (a `/Linearized` key counts too), because it
+/// writes those itself. A damaged file can give such a type to an object it
+/// should not (eg. lopdf merged an xref stream into a page), and the save
+/// would then lose the object. So:
+/// - a catalog, a page tree node or a page gets its real type back;
+/// - any other plain dictionary typed `XRef` or `ObjStm` loses the type
+///   (both are always streams). A genuine `Linearized` dictionary stays.
 fn fix_writer_types(pdf: &mut Document, entries: &[PageEntry]) {
-    let mut fix: Vec<(ObjectId, &'static [u8])> = Vec::new();
+    let skipped = |o: &Object| matches!(o.type_name(), Ok(b"XRef" | b"ObjStm" | b"Linearized"));
+    for o in pdf.objects.values_mut() {
+        if let Object::Dictionary(d) = o
+            && matches!(d.get_type(), Ok(b"XRef" | b"ObjStm"))
+        {
+            d.remove(b"Type");
+        }
+    }
+    let mut fix: Vec<(ObjectId, &[u8])> = Vec::new();
+    if let Ok(Object::Reference(id)) = pdf.trailer.get(b"Root") {
+        fix.push((*id, b"Catalog"));
+    }
+    if let Ok(root) = root_pages(pdf) {
+        fix.push((root, b"Pages"));
+    }
     for e in entries {
         fix.push((e.id, b"Page"));
         fix.extend(e.path.iter().map(|(node, _)| (*node, &b"Pages"[..])));
     }
     for (id, name) in fix {
-        if let Some(Object::Dictionary(d)) = pdf.objects.get_mut(&id)
-            && matches!(d.get(b"Type"), Ok(Object::Name(n)) if matches!(n.as_slice(), b"XRef" | b"ObjStm" | b"Linearized"))
+        if let Some(o) = pdf.objects.get_mut(&id)
+            && skipped(o)
+            && let Object::Dictionary(d) = o
         {
+            d.remove(b"Linearized");
             d.set("Type", Object::Name(name.to_vec()));
         }
     }
@@ -888,9 +907,62 @@ mod tests {
         let _ = crate::embed::embed_own(&mut doc, &reqs);
         let mut flags = SAVE_ADD_DEFAULT_PAGE | SAVE_UPDATE_FIELD_APPEARANCES;
         let pdf = prepare_save(&mut doc, &mut flags).unwrap();
+        let before = count(&pdf);
         let out = write(pdf, flags).unwrap();
-        let again = load(&out, LOAD_IGNORE_ENCRYPTION, b"D:20260101000000Z");
-        assert!(again.is_ok(), "{:?}", again.err().map(|e| e.message));
+        let again = load(&out, LOAD_IGNORE_ENCRYPTION, b"D:20260101000000Z").unwrap();
+        assert_eq!(count(&again.pdf), before);
+        // object 8 is the form field "name", a plain dictionary typed /XRef
+        assert!(again.pdf.objects.contains_key(&(8, 0)));
+    }
+
+    /// Hand-written file: the catalog, page tree and page come from the
+    /// arguments (the text of each dictionary body).
+    fn tiny(catalog: &str, pages: &str, page: &str) -> Vec<u8> {
+        let mut out = String::from("%PDF-1.7\n");
+        let mut offsets = Vec::new();
+        for (i, body) in [catalog, pages, page].iter().enumerate() {
+            offsets.push(out.len());
+            out += &format!("{} 0 obj\n<<{body}>>\nendobj\n", i + 1);
+        }
+        let xref = out.len();
+        out += "xref\n0 4\n0000000000 65535 f \n";
+        for o in offsets {
+            out += &format!("{o:010} 00000 n \n");
+        }
+        out += &format!("trailer\n<</Size 4/Root 1 0 R>>\nstartxref\n{xref}\n%%EOF\n");
+        out.into_bytes()
+    }
+
+    fn round_trip(bytes: &[u8]) -> usize {
+        let mut d = load(bytes, 0, b"").unwrap();
+        let out = save(&mut d, SAVE_ADD_DEFAULT_PAGE).unwrap();
+        count(&load(&out, 0, b"").unwrap().pdf)
+    }
+
+    #[test]
+    fn saved_page_with_linearized_key_loads_again() {
+        let f = tiny(
+            "/Type/Catalog/Pages 2 0 R",
+            "/Type/Pages/Kids[3 0 R]/Count 1",
+            "/Parent 2 0 R/Linearized 1/MediaBox[0 0 10 10]",
+        );
+        assert_eq!(round_trip(&f), 1);
+    }
+
+    #[test]
+    fn saved_catalog_typed_xref_loads_again() {
+        let f = tiny(
+            "/Type/XRef/Pages 2 0 R",
+            "/Type/Pages/Kids[3 0 R]/Count 1",
+            "/Type/Page/Parent 2 0 R/MediaBox[0 0 10 10]",
+        );
+        assert_eq!(round_trip(&f), 1);
+    }
+
+    #[test]
+    fn saved_empty_root_typed_xref_loads_again() {
+        let f = tiny("/Type/Catalog/Pages 2 0 R", "/Type/XRef/Kids[]/Count 0", "/Type/Null");
+        assert_eq!(round_trip(&f), 1);
     }
 
     #[test]
