@@ -1,3 +1,7 @@
+## Unreleased
+
+- Fix: a damaged file whose page or page tree node had the type `XRef`, `ObjStm` or `Linearized` lost that page at save, and the saved file did not load again. The load now puts the right type (`Page` or `Pages`) back. Found by the `load` fuzz target.
+
 ## 0.0.4
 
 - The ready-built Linux libraries do not need `libgcc_s.so.1`. They need only glibc 2.34 or newer, as before. A `FROM scratch` Docker image with the Dart `/runtime/` files does not need a copy of `libgcc_s.so.1` for this package. The release build now links the Linux libraries with `cargo zigbuild`, and CI does a check of each library.

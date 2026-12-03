@@ -2889,7 +2889,8 @@ mod tests {
 
 /// Fuzzing: fills every field of a loaded file, updates the appearances
 /// and flattens, like a user filling an unknown form.
-#[cfg(fuzzing)]
+#[cfg(any(test, fuzzing))]
+#[allow(clippy::items_after_test_module)]
 pub fn fuzz_fill(doc: &mut Doc) {
     let mut out = [0i64; 2];
     let mut run = |doc: &mut Doc, op: i32, field: ObjectId, n: &[f64], s: &[String]| {

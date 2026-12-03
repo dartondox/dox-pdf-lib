@@ -423,12 +423,14 @@ pub fn load(bytes: &[u8], flags: i32, now: &[u8]) -> Result<Doc> {
         };
         Error::new(ERR_PARSE, message)
     })?;
-    if page_entries(&pdf)?.is_empty() && root_says_pages(&pdf) {
+    let entries = page_entries(&pdf)?;
+    if entries.is_empty() && root_says_pages(&pdf) {
         return Err(Error::new(
             ERR_PARSE,
             "the page tree has pages, but none of them could be read",
         ));
     }
+    fix_writer_types(&mut pdf, &entries);
     if flags & LOAD_UPDATE_METADATA != 0 {
         metadata::update_info(&mut pdf, now);
     }
@@ -436,6 +438,26 @@ pub fn load(bytes: &[u8], flags: i32, now: &[u8]) -> Result<Doc> {
         pdf,
         ..Default::default()
     })
+}
+
+/// lopdf's writer leaves out every object whose `/Type` is `XRef`, `ObjStm`
+/// or `Linearized`, because it writes those itself. A damaged file can give
+/// such a type to a page or a page tree node (eg. lopdf merged an xref
+/// stream into it), and the save would then lose the page. A page tree node
+/// can only be a `Pages` or a `Page`, so this puts the right type back.
+fn fix_writer_types(pdf: &mut Document, entries: &[PageEntry]) {
+    let mut fix: Vec<(ObjectId, &'static [u8])> = Vec::new();
+    for e in entries {
+        fix.push((e.id, b"Page"));
+        fix.extend(e.path.iter().map(|(node, _)| (*node, &b"Pages"[..])));
+    }
+    for (id, name) in fix {
+        if let Some(Object::Dictionary(d)) = pdf.objects.get_mut(&id)
+            && matches!(d.get(b"Type"), Ok(Object::Name(n)) if matches!(n.as_slice(), b"XRef" | b"ObjStm" | b"Linearized"))
+        {
+            d.set("Type", Object::Name(name.to_vec()));
+        }
+    }
 }
 
 /// The root page node has kids or a `/Count` above 0. A load that finds no
@@ -844,6 +866,31 @@ mod tests {
         let trailer = &text[text.rfind("trailer").expect("a trailer")..];
         assert!(!trailer.contains("/XRef"), "{trailer}");
         assert!(!text.contains("/ObjStm"));
+    }
+
+    /// Found by the `load` fuzz target: a form file whose saved copy did not
+    /// load again. The same steps as `fuzz::load`.
+    #[test]
+    fn saved_form_file_loads_again() {
+        let bytes = include_bytes!("../fuzz/corpus/load/seed-xref-type-on-page.pdf");
+        let mut doc = load(bytes, LOAD_IGNORE_ENCRYPTION, b"D:20260101000000Z").unwrap();
+        crate::form::fuzz_fill(&mut doc);
+        let pages = page_entries(&doc.pdf).unwrap();
+        let reqs: Vec<crate::embed::Request> = pages
+            .iter()
+            .take(2)
+            .map(|p| crate::embed::Request {
+                page: p.id,
+                bbox: None,
+                matrix: None,
+            })
+            .collect();
+        let _ = crate::embed::embed_own(&mut doc, &reqs);
+        let mut flags = SAVE_ADD_DEFAULT_PAGE | SAVE_UPDATE_FIELD_APPEARANCES;
+        let pdf = prepare_save(&mut doc, &mut flags).unwrap();
+        let out = write(pdf, flags).unwrap();
+        let again = load(&out, LOAD_IGNORE_ENCRYPTION, b"D:20260101000000Z");
+        assert!(again.is_ok(), "{:?}", again.err().map(|e| e.message));
     }
 
     #[test]
