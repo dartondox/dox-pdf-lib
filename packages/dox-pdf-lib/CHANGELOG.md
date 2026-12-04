@@ -1,6 +1,7 @@
-## Unreleased
+## 0.0.5
 
 - Fix: a damaged file could lose objects at save, so the saved file did not load again. lopdf does not write an object whose `/Type` is `XRef`, `ObjStm` or `Linearized` (or that has a `/Linearized` key). The load now puts the right type back on the catalog, the page tree nodes and the pages, and removes a wrong `XRef` or `ObjStm` type from any other plain dictionary (eg. a form field). Found by the `load` fuzz target.
+- The text shaper harfrust is now 0.16.2 (was 0.16.1).
 
 ## 0.0.4
 
