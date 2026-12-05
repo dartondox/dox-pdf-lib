@@ -64,7 +64,7 @@ jobs:
         with:
           sdk: stable
       # pdf-lib (Node.js) for the crosscheck test
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: lts/*
       # the library for the Dart tests is built by the Dart build hook
@@ -147,7 +147,7 @@ jobs:
       # pdfme (Node.js) for the crosscheck test. Node.js 24: its ICU picks
       # the Thai, Lao, Khmer and Myanmar word breaks, and dox_pdf_lib matches
       # that ICU (see tool/crosscheck/word_breaks.mjs)
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
       - name: Resolve the workspace
