@@ -13,7 +13,7 @@ flate2 = "1.1.11"
 # png: decode PNG images for embedPng
 png = "0.18.1"
 # rayon: parse the objects of a big file on all cores
-lopdf = { version = "0.47.0", default-features = false, features = ["rayon"] }
+lopdf = { version = "0.48.0", default-features = false, features = ["rayon"] }
 # harfrust: text layout of custom fonts (a port of HarfBuzz)
 harfrust = "0.16.0"
 # read-fonts: read the tables of custom fonts (harfrust uses it too)
