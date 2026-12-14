@@ -488,7 +488,6 @@ Most of these are fixes or small extras. Most pdf-lib code works the same after 
 ### Documents
 
 - The default producer is `dox_pdf_lib (...)`, not `pdf-lib (...)`. `getLanguage()` is an extra.
-- Sizes and boxes keep about 7 digits: `595.28` stays `595.28`, `123456.789` becomes `123456.79`.
 - A page with no size at all (no MediaBox) reads as US Letter. pdf-lib throws an error.
 - NaN and infinity in page sizes and boxes throw an `ArgumentError`.
 - There is no low-level object API: no `doc.context`, `doc.catalog`, `PDFDict` or `PDFName`, and no `doc.copy()`.

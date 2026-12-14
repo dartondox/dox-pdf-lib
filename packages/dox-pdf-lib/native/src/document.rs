@@ -41,24 +41,24 @@ pub fn dict_get<'a>(doc: &'a Document, dict: &'a Dictionary, key: &[u8]) -> Opti
     deref(doc, dict.get(key).ok()?)
 }
 
-/// A number as f64. lopdf keeps reals as f32, so we go through the shortest
-/// decimal text: 841.89 stays 841.89, not 841.8900146484375.
+/// A number as f64. Since lopdf 0.48 a real is an f64 read with every digit
+/// it was written with, so 841.89 stays 841.89.
 pub fn as_f64(obj: &Object) -> Option<f64> {
     match obj {
         Object::Integer(i) => Some(*i as f64),
-        Object::Real(r) => r.to_string().parse().ok(),
+        Object::Real(r) => Some(*r),
         _ => None,
     }
 }
 
 /// A number object: an integer when the value is whole, like pdf-lib writes.
-/// A real is an f32 in lopdf (`Object::Real(f32)`), so it keeps about 7
-/// significant digits. Enough for page geometry; the README says so.
+/// A real is an f64 in lopdf 0.48 (`Object::Real(f64)`), so it keeps every
+/// digit of the value.
 pub fn num(v: f64) -> Object {
     if v.fract() == 0.0 && v.abs() < 1e15 {
         Object::Integer(v as i64)
     } else {
-        Object::Real(v as f32)
+        Object::Real(v)
     }
 }
 
