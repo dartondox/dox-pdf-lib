@@ -20,7 +20,7 @@ doc = false
 libfuzzer-sys = "0.4.13"
 flate2 = "1.1.11"
 png = "0.18.1"
-lopdf = { version = "0.47.0", default-features = false, features = ["rayon"] }
+lopdf = { version = "0.48.0", default-features = false, features = ["rayon"] }
 harfrust = "0.16.0"
 read-fonts = "0.47.0"
 subsetter = { version = "0.2.6", default-features = false }
