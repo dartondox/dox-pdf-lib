@@ -1,3 +1,7 @@
+## Unreleased
+
+- Changed: the package accepts `dox_pdf_lib` 0.1.0.
+
 ## 0.0.2
 
 - **Breaking: a typed API.** Each schema type has its own class with
