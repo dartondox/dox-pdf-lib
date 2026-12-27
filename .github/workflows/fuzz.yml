@@ -6,9 +6,7 @@ name: Fuzz
 # uploads the input that caused it.
 
 on:
-  push:
-    branches: [main]
-    paths: ['packages/dox-pdf-lib/native/**', '.github/workflows/fuzz.yml']
+  # not on main: the pull request ran it already
   pull_request:
     paths: ['packages/dox-pdf-lib/native/**', '.github/workflows/fuzz.yml']
   # started by dependabot-notices.yml after it pushes to a Dependabot PR
