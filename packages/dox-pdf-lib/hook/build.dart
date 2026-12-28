@@ -42,15 +42,15 @@ const List<int> _waitSeconds = <int>[1, 3];
 /// release: `dart run tool/native_hashes.dart dox_pdf_lib-v<version>`
 const Map<String, String> _sha256 = <String, String>{
   'dox_pdf_lib-linux-arm64.so':
-      '6209725e262c32ef643fbaaf022ea07e888f9e8332fa256e47247d5ee4b9f47d',
+      '35cc2d305d4c0379c9dc5ee556ba89946d1480e902e08bfe5a7c1eb5db340c40',
   'dox_pdf_lib-linux-x64.so':
-      'e44225c4015c21c151e74cefe3d9510cc658c4770d219f39c5e94758b93b1904',
+      'd011d782b1539508c04dd95afac68c542d26fc9f646709f1283fb5b8f9bff89c',
   'dox_pdf_lib-macos-arm64.dylib':
-      '2c056d411862c19f0868cca9aff867563669ab2a36121cd8cb70f37e636a1686',
+      '80f0a72687dbc62788a735df240e2ed7944af2e44511996ca359d9a997c2a710',
   'dox_pdf_lib-macos-x64.dylib':
-      '84872c153d3f06c64502dd9d502a4976c0ec689e61c670d05ec10ae0419c6cf6',
+      'dd9ab2b56fad515e26524bde0d673c139570993d07f2e123d3ec13a3370e21fe',
   'dox_pdf_lib-windows-x64.dll':
-      '055233297a8aaf83902b72acf32d44f3aeedab4aac99aed9c8eec7027980ad47',
+      'a0303c9902ddbdcf36f03089aa05270e20d0842f73ba5c25c901266e029cb760',
 };
 
 void main(List<String> args) async {
