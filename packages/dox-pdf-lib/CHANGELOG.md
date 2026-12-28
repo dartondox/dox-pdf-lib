@@ -1,6 +1,6 @@
 ## 0.1.0
 
-- Changed: the sizes and the boxes of a page keep each digit. Before, they kept approximately 7 digits. For example, `123456.789` stays `123456.789`. Before, it became `123456.79`.
+- Changed: the numbers in a document keep each digit, for example in the sizes and the boxes of a page. Before, they kept approximately 7 digits. For example, `123456.789` stays `123456.789`. Before, it became `123456.79`. Thus the saved bytes of a file can be different from version 0.0.5.
 - Changed: the PDF library lopdf is now 0.48.0 (was 0.47.0).
 - To get this version, change the constraint in your `pubspec.yaml` to `dox_pdf_lib: ^0.1.0`. The constraint `^0.0.5` does not accept it.
 
