@@ -1,6 +1,7 @@
-## Unreleased
+## 0.1.0
 
-- Changed: the package accepts `dox_pdf_lib` 0.1.0.
+- Changed: this package now needs `dox_pdf_lib` 0.1.0.
+- To get this version, change the constraint in your `pubspec.yaml` to `dox_pdf_me: ^0.1.0`. The constraint `^0.0.2` does not accept it.
 
 ## 0.0.2
 

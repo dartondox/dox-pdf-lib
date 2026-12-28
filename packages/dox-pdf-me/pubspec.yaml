@@ -1,6 +1,6 @@
 name: dox_pdf_me
 description: Make PDF files from pdfme templates in Dart. A port of the pdfme generator on top of dox_pdf_lib.
-version: 0.0.2
+version: 0.1.0
 repository: https://github.com/dartondox/dox-pdf-lib
 
 environment:
@@ -10,8 +10,7 @@ resolution: workspace
 dependencies:
   barcode: ^2.2.9
   characters: ^1.4.1
-  # Needs dictionaryWordBreaks, new in dox_pdf_lib 0.0.2.
-  dox_pdf_lib: '>=0.0.2 <0.2.0'
+  dox_pdf_lib: ^0.1.0
   xml: ^7.1.0
 
 dev_dependencies:

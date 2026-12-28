@@ -1,3 +1,9 @@
+## 0.1.0
+
+- Changed: the numbers in a document keep each digit, for example in the sizes and the boxes of a page. Before, they kept approximately 7 digits. For example, `123456.789` stays `123456.789`. Before, it became `123456.79`. Thus the saved bytes of a file can be different from version 0.0.5.
+- Changed: the PDF library lopdf is now 0.48.0 (was 0.47.0).
+- To get this version, change the constraint in your `pubspec.yaml` to `dox_pdf_lib: ^0.1.0`. The constraint `^0.0.5` does not accept it.
+
 ## 0.0.5
 
 - Fix: a damaged file could lose objects at save, so the saved file did not load again. lopdf does not write an object whose `/Type` is `XRef`, `ObjStm` or `Linearized` (or that has a `/Linearized` key). The load now puts the right type back on the catalog, the page tree nodes and the pages, and removes a wrong `XRef` or `ObjStm` type from any other plain dictionary (eg. a form field). Found by the `load` fuzz target.

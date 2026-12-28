@@ -24,6 +24,13 @@ void main() {
     expect(again.isEncrypted, isFalse);
   });
 
+  test('a page size keeps each digit', () async {
+    PDFDocument doc = await PDFDocument.create();
+    doc.addPage(<double>[123456.789, 98765.4321]);
+    PDFDocument again = await PDFDocument.load(await doc.save());
+    expect(again.getPage(0).getSize(), (width: 123456.789, height: 98765.4321));
+  });
+
   test('save adds a default page', () async {
     PDFDocument doc = await PDFDocument.create();
     PDFDocument again = await PDFDocument.load(await doc.save());
